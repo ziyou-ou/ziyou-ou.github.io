@@ -245,7 +245,7 @@
   .lb-circle {
     position: relative;
     width: min(72vh, 76vw);
-    aspect-ratio: 1 / 1;
+    height: min(72vh, 76vw);
     border-radius: 50%;
     overflow: hidden;
     background: #17120e;
@@ -362,7 +362,7 @@
     .lb-prev { left: 10px; bottom: 16px; top: auto; transform: none; }
     .lb-next { right: 10px; bottom: 16px; top: auto; transform: none; }
     .lb-prev:hover, .lb-next:hover { transform: scale(1.06); }
-    .lb-circle { width: min(68vh, 84vw); }
+    .lb-circle { width: min(68vh, 84vw); height: min(68vh, 84vw); }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -687,7 +687,7 @@
 
 <!-- 大图预览 -->
 <div class="lightbox" id="lightbox" hidden>
-  <figure class="lb-figure" role="dialog" aria-modal="true" aria-label="照片预览，点击圆形照片返回">
+  <figure class="lb-figure" role="dialog" aria-modal="true" aria-label="照片预览，点击椭圆形照片返回">
     <div class="lb-circle" id="lbCircle">
       <img id="lbImage" alt="" draggable="false">
     </div>
@@ -816,6 +816,9 @@
       var w0 = parseInt(img.getAttribute('width'), 10) || img.naturalWidth;
       var h0 = parseInt(img.getAttribute('height'), 10) || img.naturalHeight;
       lbImg.style.objectPosition = h0 > w0 * 1.05 ? '50% 30%' : '50% 50%';
+      var size = ovalSize(w0, h0);
+      lbCircle.style.width = size.w + 'px';
+      lbCircle.style.height = size.h + 'px';
       lbCap.textContent = cap;
       lbCounter.textContent = (current + 1) + ' / ' + shots.length;
     }
@@ -839,12 +842,21 @@
       return { left: r.left + (r.width - s) / 2, top: r.top + (r.height - s) / 2, width: s, height: s };
     }
 
+    function ovalSize(w0, h0) {
+      w0 = w0 || 4; h0 = h0 || 3;
+      var maxW = Math.min(window.innerWidth * 0.88, 1240);
+      var maxH = Math.min(window.innerHeight * 0.70, 800);
+      var s = Math.min(maxW / w0, maxH / h0);
+      return { w: Math.max(120, Math.round(w0 * s)), h: Math.max(120, Math.round(h0 * s)) };
+    }
+
     function zoomKeyframe(from, to) {
-      if (!from || !from.width || !to.width) return null;
-      var scale = from.width / to.width;
+      if (!from || !from.width || !to.width || !to.height) return null;
+      var sx = from.width / to.width;
+      var sy = from.height / to.height;
       return {
         transformOrigin: 'top left',
-        transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + scale + ')'
+        transform: 'translate(' + (from.left - to.left) + 'px,' + (from.top - to.top) + 'px) scale(' + sx + ',' + sy + ')'
       };
     }
 
@@ -908,14 +920,27 @@
       if (lb.hidden || closing) return;
       lbCircle.getAnimations().forEach(function (a) { a.cancel(); });
       lbImg.getAnimations().forEach(function (a) { a.cancel(); });
+      var prevW = lbCircle.offsetWidth, prevH = lbCircle.offsetHeight;
       show(current + dir);
+      var nextW = lbCircle.offsetWidth, nextH = lbCircle.offsetHeight;
       if (!reduceMotion) {
+        if (prevW && (prevW !== nextW || prevH !== nextH)) {
+          lbCircle.animate([
+            { width: prevW + 'px', height: prevH + 'px' },
+            { width: nextW + 'px', height: nextH + 'px' }
+          ], { duration: 320, easing: 'cubic-bezier(.2,.75,.25,1)' });
+        }
         lbImg.animate([
           { opacity: .3, transform: 'scale(1.04)' },
           { opacity: 1, transform: 'none' }
         ], { duration: 340, easing: 'cubic-bezier(.2,.75,.25,1)' });
       }
     }
+
+    window.addEventListener('resize', function () {
+      if (lb.hidden || closing) return;
+      show(current);
+    });
 
     shots.forEach(function (fig, i) {
       var btn = fig.querySelector('.ph');
