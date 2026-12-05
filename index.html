@@ -565,11 +565,17 @@ html[data-theme="dark"] .tilt-glare { background: radial-gradient(300px circle a
 .split-line { overflow: hidden; }
 .split-line > div { will-change: transform; }
 
-/* 深浅主题下的舞台 */
-html[data-theme="dark"] .stage { border-color: rgba(243, 239, 231, .16); box-shadow: 0 54px 120px -64px rgba(0, 0, 0, .9); }
-html[data-theme="dark"] .stage::after {
-  content: ""; position: absolute; inset: 0; z-index: 3; border-radius: inherit;
-  background: rgba(10, 8, 6, .1); pointer-events: none;
+/* 深浅主题下的舞台：场景背景透明，暗色下直接透出深色底 */
+html[data-theme="dark"] .stage {
+  background: #141210;
+  border-color: rgba(243, 239, 231, .16);
+  box-shadow: 0 54px 120px -64px rgba(0, 0, 0, .9);
+}
+html[data-theme="dark"] .stage-fallback {
+  background:
+    radial-gradient(58% 70% at 18% 10%, rgba(255, 255, 255, .05), transparent 62%),
+    radial-gradient(50% 60% at 86% 82%, rgba(244, 214, 226, .10), transparent 70%),
+    #141210;
 }
 
 @media (max-width: 900px) {
